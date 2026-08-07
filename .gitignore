@@ -1,0 +1,13 @@
+.env
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+*.egg-info/
+__pycache__/
+*.py[cod]
+.DS_Store
+.playwright-cli/
+output/
+reports/
+AGENTS.md

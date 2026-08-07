@@ -1,0 +1,4 @@
+interface:
+  display_name: "知乎 Python CLI"
+  short_description: "使用 Python CLI 调用知乎开放平台并生成知识星云报告"
+  default_prompt: "Use $zhihu-python-cli to inspect my Zhihu context and generate a knowledge atlas."
