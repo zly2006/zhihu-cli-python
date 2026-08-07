@@ -105,7 +105,9 @@ def _collect_full_inputs(
     if not isinstance(lists, list):
         raise CliError("UPSTREAM_ERROR", "收藏夹列表结构不完整", 6)
     collected: dict[str, dict[str, Any]] = {}
-    truncated = False
+    list_paging = lists_envelope["Data"].get("Paging") or {}
+    list_total = int(list_paging.get("Totals") or len(lists))
+    truncated = list_paging.get("IsEnd") is False or list_total > len(lists)
     unavailable = 0
     for favlist in lists:
         token = int(favlist.get("UrlToken") or 0)
@@ -211,7 +213,7 @@ def _render_html(data: dict[str, Any]) -> str:
 <title>__TITLE__</title>
 <style>
 :root { color-scheme:light dark; --bg:light-dark(#f5f2e9,#101419); --fg:light-dark(#182126,#e8eceb); --muted:light-dark(#667076,#9ba7aa); --grid:light-dark(#d7d2c8,#30383d); --input:#169c89; --answer:#e2743f; --pin:#c89620; --article:#4d78b7; --other:#879096; --tip:light-dark(#fffdf7,#1b2227); }
-*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--fg);font-family:"Songti SC","Noto Serif CJK SC",serif} main{max-width:1120px;margin:auto;padding:26px 22px 22px} header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:12px} h1{font-size:clamp(22px,4vw,38px);font-weight:500;margin:0;letter-spacing:.04em}.meta,.legend,.growth{font-family:ui-monospace,SFMono-Regular,monospace;font-size:12px}.meta{color:var(--muted)}.legend{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0}.legend button,.growth button{border:0;background:none;color:var(--fg);padding:4px 0;cursor:pointer}.legend button[aria-pressed=false],.growth button[aria-pressed=false]{opacity:.38}.swatch{display:inline-block;width:9px;height:9px;margin-right:5px}.detail{min-height:42px;border-block:1px solid var(--grid);padding:8px 0;color:var(--muted);font-size:12px;line-height:1.45}.detail strong{color:var(--fg);font-weight:500}#atlas-wrap{position:relative;width:100%}#atlas{width:100%;height:auto;display:block;border-bottom:1px solid var(--grid)}.axis,.period-line{stroke:var(--grid);stroke-width:1}.period-label,.lane-label,.topic-label{fill:var(--muted);font-family:ui-monospace,SFMono-Regular,monospace;font-size:11px}.lane-label{fill:var(--fg);font-size:12px}.node{cursor:pointer;transition:opacity .18s,stroke-width .18s}.node:hover{stroke:var(--fg);stroke-width:2}.node.is-selected{stroke:var(--fg);stroke-width:3}.density{opacity:.08;pointer-events:none}.tooltip{position:absolute;pointer-events:none;max-width:330px;background:var(--tip);border:1px solid var(--grid);padding:9px 11px;font-size:12px;line-height:1.5;opacity:0;transform:translate(8px,-100%)}.tooltip strong{display:block;font-weight:500}.growth{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;border-bottom:1px solid var(--grid);padding:10px 0}.growth button{text-align:left}.growth strong,.growth span{display:block}.growth strong{font-weight:500;font-size:14px}.growth span{color:var(--muted);margin-top:3px}footer{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:10px}@media(max-width:600px){main{padding:16px 10px}.topic-label{display:none}.tooltip{max-width:240px}.growth{grid-template-columns:repeat(2,1fr)}}@media(prefers-reduced-motion:reduce){.node{transition:none}}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--fg);font-family:"Songti SC","Noto Serif CJK SC",serif} main{max-width:1120px;margin:auto;padding:26px 22px 22px} header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:12px} h1{font-size:clamp(22px,4vw,38px);font-weight:500;margin:0;letter-spacing:.04em}.meta,.legend,.growth{font-family:ui-monospace,SFMono-Regular,monospace;font-size:12px}.meta{color:var(--muted)}.legend{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0}.legend button,.growth button{border:0;background:none;color:var(--fg);padding:4px 0;cursor:pointer}.legend button[aria-pressed=false],.growth button[aria-pressed=false]{opacity:.38}.swatch{display:inline-block;width:9px;height:9px;margin-right:5px}.detail{min-height:42px;border-block:1px solid var(--grid);padding:8px 0;color:var(--muted);font-size:12px;line-height:1.45}.detail strong{color:var(--fg);font-weight:500}#atlas-wrap{position:relative;width:100%}#atlas{width:100%;height:auto;display:block;border-bottom:1px solid var(--grid)}.axis,.period-line{stroke:var(--grid);stroke-width:1}.period-label,.lane-label,.topic-label{fill:var(--muted);font-family:ui-monospace,SFMono-Regular,monospace;font-size:11px}.lane-label{fill:var(--fg);font-size:12px}.node{cursor:pointer;transition:opacity .18s,stroke-width .18s}.node:hover{stroke:var(--fg);stroke-width:2}.node.is-selected{stroke:var(--fg);stroke-width:3}.density{opacity:.08;pointer-events:none}.tooltip{position:absolute;pointer-events:none;max-width:330px;background:var(--tip);border:1px solid var(--grid);padding:9px 11px;font-size:12px;line-height:1.5;opacity:0;transform:translate(8px,-100%)}.tooltip strong{display:block;font-weight:500}.topic-key{display:none;color:var(--muted);font-family:ui-monospace,SFMono-Regular,monospace;font-size:11px;line-height:1.55;padding:8px 0;border-bottom:1px solid var(--grid)}.growth{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;border-bottom:1px solid var(--grid);padding:10px 0}.growth button{text-align:left}.growth strong,.growth span{display:block}.growth strong{font-weight:500;font-size:14px}.growth span{color:var(--muted);margin-top:3px}footer{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:10px}@media(max-width:600px){main{padding:16px 10px}.topic-label{display:none}.topic-key{display:block}.tooltip{max-width:240px}.growth{grid-template-columns:repeat(2,1fr)}}@media(prefers-reduced-motion:reduce){.node{transition:none}}
 </style>
 </head>
 <body><main>
@@ -219,6 +221,7 @@ def _render_html(data: dict[str, Any]) -> str:
 <div class="legend" aria-label="图例"><button data-series="input" aria-pressed="true"><span class="swatch" style="background:var(--input);border-radius:50%"></span>收藏输入</button><button data-series="answer" aria-pressed="true"><span class="swatch" style="background:var(--answer);transform:rotate(45deg)"></span>回答</button><button data-series="pin" aria-pressed="true"><span class="swatch" style="background:var(--pin);border-radius:50%"></span>想法</button><button data-series="article" aria-pressed="true"><span class="swatch" style="background:var(--article)"></span>文章</button><button data-series="other" aria-pressed="true"><span class="swatch" style="background:var(--other)"></span>其他创作</button></div>
 <div class="detail" id="detail" aria-live="polite">__GROWTH_STATEMENT__</div>
 <div id="atlas-wrap"><svg id="atlas" role="img" aria-labelledby="atlas-title atlas-desc"></svg><div class="tooltip" role="tooltip"></div></div>
+<div class="topic-key" aria-label="移动端主题顺序">主题层（收藏由上到下，创作由下到上）：__TOPIC_KEY__</div>
 <div class="growth" id="growth" aria-label="年度成长对比"></div>
 <footer><span>横轴：收藏或发布时间 · 纵向：由 Agent 阅读本人数据后分类</span><span>__COVERAGE__</span></footer>
 </main>
@@ -247,10 +250,13 @@ document.querySelectorAll('.legend button').forEach(button=>button.addEventListe
         if data["from_year"] != data["to_year"]
         else f"{data['from_year']} 知识星云"
     )
+    input_mode = str(data["input_mode"])
+    if input_mode.startswith("收藏夹分页"):
+        input_mode = "尽量遍历" + input_mode
     coverage = (
-        f"收藏：{data['input_mode']}"
-        + ("，达到请求上限" if data["input_truncated"] else "")
-        + (f"，另有 {data['unavailable_inputs']} 条未返回" if data["unavailable_inputs"] else "")
+        f"收藏：{input_mode}"
+        + ("，达到请求上限，结果截断" if data["input_truncated"] else "")
+        + (f"，接口另有 {data['unavailable_inputs']} 条未返回" if data["unavailable_inputs"] else "")
         + "；创作覆盖所选年份"
     )
     return (
@@ -258,6 +264,7 @@ document.querySelectorAll('.legend button').forEach(button=>button.addEventListe
         .replace("__INPUTS__", str(data["summary"]["inputs"]))
         .replace("__OUTPUTS__", str(data["summary"]["outputs"]))
         .replace("__COVERAGE__", html.escape(coverage))
+        .replace("__TOPIC_KEY__", " · ".join(html.escape(topic) for topic in data["topics"]))
         .replace("__GROWTH_STATEMENT__", html.escape(data["growth_statement"]))
         .replace("__PAYLOAD__", _safe_json(data))
     )
@@ -298,7 +305,7 @@ def collect_report_data(
         inputs, input_requests, input_truncated, unavailable = _collect_full_inputs(
             session, start, end, max_input_requests
         )
-        input_mode = f"收藏夹分页（最多 {max_input_requests} 次请求）"
+        input_mode = f"尽量遍历收藏夹分页（最多 {max_input_requests} 次请求）"
     else:
         inputs, input_requests, input_truncated, unavailable = _collect_recent_inputs(session, start, end)
         input_mode = "近期收藏 50 条以内"
@@ -320,6 +327,7 @@ def collect_report_data(
         "input_mode": input_mode,
         "input_truncated": input_truncated,
         "unavailable_inputs": unavailable,
+        "input_complete": full_input and not input_truncated and unavailable == 0,
     }
     destination = output.expanduser().resolve()
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -336,6 +344,7 @@ def collect_report_data(
         "input_requests": input_requests,
         "input_truncated": input_truncated,
         "unavailable_inputs": unavailable,
+        "input_complete": full_input and not input_truncated and unavailable == 0,
     }
 
 

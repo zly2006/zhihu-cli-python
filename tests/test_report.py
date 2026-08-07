@@ -64,6 +64,7 @@ def test_generate_atlas_from_api_data(tmp_path) -> None:
         )
     assert result["inputs"] == 1
     assert result["outputs"] == 1
+    assert result["input_complete"] is False
     dataset = json.loads(dataset_path.read_text())
     taxonomy_path = tmp_path / "taxonomy.json"
     taxonomy_path.write_text(
@@ -88,3 +89,51 @@ def test_generate_atlas_from_api_data(tmp_path) -> None:
     assert len(data["points"]) == 2
     assert data["annual"][0]["outputs"] == 1
     assert data["growth_statement"].startswith("Agent 判断")
+    assert "移动端主题顺序" in html
+    assert "主题层（收藏由上到下，创作由下到上）：Agent 归纳主题" in html
+
+
+def test_full_input_reports_upstream_gaps_as_incomplete(tmp_path) -> None:
+    tz = ZoneInfo("Asia/Shanghai")
+    favored = int(datetime(2026, 5, 1, tzinfo=tz).timestamp())
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/contents"):
+            items = []
+            paging = {"IsEnd": True, "Totals": 0}
+        elif request.url.path.endswith("/favlists"):
+            items = [{"UrlToken": 42, "Title": "测试收藏夹"}]
+            paging = {"IsEnd": True, "Totals": 1}
+        else:
+            items = [
+                {
+                    "ContentType": "answer",
+                    "Title": "可返回的收藏",
+                    "FavTime": favored,
+                    "Url": "https://www.zhihu.com/answer/1",
+                }
+            ]
+            paging = {"IsEnd": True, "Totals": 2}
+        return httpx.Response(200, json={"Code": 0, "Data": {"Items": items, "Paging": paging}})
+
+    dataset_path = tmp_path / "dataset.json"
+    with Client("secret", transport=httpx.MockTransport(handler)) as client:
+        result = collect_report_data(
+            client,
+            year=2026,
+            from_year=None,
+            to_year=None,
+            timezone_name="Asia/Shanghai",
+            output=dataset_path,
+            full_input=True,
+            max_input_requests=20,
+            request_interval=0,
+        )
+
+    assert result["inputs"] == 1
+    assert result["input_truncated"] is False
+    assert result["unavailable_inputs"] == 1
+    assert result["input_complete"] is False
+    dataset = json.loads(dataset_path.read_text())
+    assert dataset["input_complete"] is False
+    assert dataset["input_mode"].startswith("尽量遍历收藏夹分页")

@@ -7,12 +7,14 @@ description: Use the Python Zhihu Open Platform CLI to search Zhihu or the web, 
 
 Use the bundled Python CLI rather than a PATH command of unknown origin. Keep Access Secrets and personal data out of replies, logs, and the Skill directory.
 
+The bundled installer requires `uv`. Check for it before setup; if it is absent, direct the user to <https://docs.astral.sh/uv/getting-started/installation/> instead of improvising another installer.
+
 ## First check
 
 Run once per session:
 
 ```bash
-bash <skill-dir>/scripts/run.sh status --min-cli-version 0.2.0
+bash <skill-dir>/scripts/run.sh status --min-cli-version 0.2.1
 ```
 
 If `installed=false`, obtain installation consent unless the user already asked to install or initialize this Skill, then run:
@@ -55,7 +57,7 @@ bash <skill-dir>/scripts/run.sh report collect \
   --output /absolute/path/knowledge-growth.data.json
 ```
 
-Read every point in the dataset. As the Agent, define 4–7 themes that fit this user's actual material, assign every point ID, compare every year on the same evidence, and write:
+Read every point's title and available metadata. Open original URLs for ambiguous items and the key nodes used in the growth narrative when the environment permits it. If originals were not inspected, describe the result as title-level classification rather than claiming body-level reading. As the Agent, define 4–7 themes that fit this user's actual material, assign every point ID, compare every year on the same evidence, and write:
 
 ```json
 {
@@ -75,7 +77,9 @@ bash <skill-dir>/scripts/run.sh report atlas \
   --output /absolute/path/knowledge-growth.html
 ```
 
-`collect` defaults to the most recent three years. `--full-input` traverses collection folders up to `--max-input-requests`; use it only when the user explicitly requests historical input comparison. Without it, input is limited to one recent-favorites page. Keep datasets, taxonomy, and HTML in a user-approved location; they contain personal titles and must never be copied into the Skill.
+`collect` defaults to the most recent three years. `--full-input` attempts to traverse collection folders up to `--max-input-requests`; it cannot recover items the API does not return. Inspect `input_complete`, `input_truncated`, and `unavailable_inputs` before making coverage claims. Without `--full-input`, input is limited to one recent-favorites page and is never complete history. Keep datasets, taxonomy, and HTML in a user-approved location; they contain personal titles and must never be copied into the Skill.
+
+After rendering, verify the default view, one year focus, one legend toggle, one point detail, and a narrow viewport. If the browser automation rejects `file://`, serve only the report directory from a temporary loopback HTTP server, then stop it after verification.
 
 Read [references/atlas.md](references/atlas.md) when interpreting or presenting the visualization.
 
@@ -85,3 +89,5 @@ Read [references/atlas.md](references/atlas.md) when interpreting or presenting 
 - `RATE_LIMITED` or `QUOTA_EXHAUSTED`: stop repeated calls.
 - `NETWORK_ERROR` or `TIMEOUT`: retry only idempotent GET operations sparingly; never automatically retry Answer POST.
 - `input_truncated=true`: disclose that favorite collection hit its endpoint or request ceiling.
+- `unavailable_inputs>0`: disclose that the API reported items it did not return; `input_truncated=false` does not cancel this gap.
+- `input_complete=false`: never describe the input side as complete history.

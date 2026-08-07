@@ -3,7 +3,7 @@ set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 SKILL_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
-WHEEL="$SKILL_DIR/assets/zhihu_cli_python-0.2.0-py3-none-any.whl"
+WHEEL="$SKILL_DIR/assets/zhihu_cli_python-0.2.1-py3-none-any.whl"
 
 if ! command -v uv >/dev/null 2>&1; then
   printf '%s\n' '{"ok":false,"error":{"code":"INSTALL_PREREQUISITE_MISSING","message":"uv is required"}}'
